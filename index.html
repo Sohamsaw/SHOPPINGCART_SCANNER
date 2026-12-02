@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Shopping Cart - Enterprise OS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- HTML5 QR / Barcode Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+        if (typeof Html5Qrcode === 'undefined') {
+            const fallbackScript = document.createElement('script');
+            fallbackScript.src = "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js";
+            document.head.appendChild(fallbackScript);
+        }
+    </script>
+    <!-- Tone.js Audio Synth -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- QRCode Generator Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandRed: '#EF4444',
+                        brandYellow: '#FBBF24',
+                        brandBlue: '#2563EB',
+                        brandDark: '#0F172A',
+                        brandCard: '#1E293B'
+                    },
+                    fontFamily: {
+                        heading: ['"Outfit"', 'sans-serif'],
+                        body: ['"Plus Jakarta Sans"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FEFCE8;
+            color: #0F172A;
+        }
+
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        #interactiveReader video {
+            object-fit: cover !important;
+            border-radius: 1.25rem;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 280px;
+        }
+
+        #interactiveReader {
+            border: none !important;
+            background: transparent !important;
+        }
+
+        #interactiveReader__scan_region {
+            background: transparent !important;
+        }
+
+        @keyframes scanLaser {
+            0% { top: 5%; opacity: 0.8; }
+            50% { top: 90%; opacity: 1; }
+            100% { top: 5%; opacity: 0.8; }
+        }
+
+        .scan-laser-line {
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #EF4444, #FBBF24, #EF4444, transparent);
+            box-shadow: 0 0 12px #EF4444, 0 0 6px #FBBF24;
+            animation: scanLaser 2s ease-in-out infinite;
+            z-index: 20;
+        }
+
+        .pop-card {
+            border: 3px solid #0F172A;
+            box-shadow: 6px 6px 0px #0F172A;
+            border-radius: 1.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .pop-btn {
+            border: 3px solid #0F172A;
+            box-shadow: 4px 4px 0px #0F172A;
+            transition: all 0.15s ease;
+        }
+
+        .pop-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #0F172A;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FEF3C7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #EF4444;
+            border-radius: 10px;
+            border: 2px solid #0F172A;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 sm:p-6 selection:bg-brandYellow selection:text-slate-900">
+
+    <!-- TOP HEADER NAVBAR -->
+    <header class="w-full bg-white border-3 border-slate-900 rounded-3xl p-4 sm:p-5 mb-6 shadow-[6px_6px_0px_#0F172A] flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="bg-brandRed text-white p-3.5 rounded-2xl border-3 border-slate-900 text-2xl shadow-[3px_3px_0px_#0F172A]">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-heading font-black tracking-tight text-slate-900 flex items-center gap-2">
+                    SMART CART <span class="text-xs font-bold text-white bg-brandBlue px-3 py-1 rounded-full border-2 border-slate-900 font-mono">ENTERPRISE OS</span>
+                </h1>
+                <p class="text-xs font-bold text-slate-600 flex items-center gap-2 mt-0.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse border border-slate-900"></span> Physical Hardware Scanner Listener Active
+                </p>
+            </div>
+        </div>
+
+        <!-- Step Indicator Pills -->
+        <div class="flex flex-wrap items-center gap-2 bg-amber-100 border-3 border-slate-900 rounded-2xl p-1.5 font-heading text-xs shadow-[3px_3px_0px_#0F172A]">
+            <button id="stepNav1" onclick="switchPage('cart')" class="bg-brandRed text-white font-black px-3.5 py-2 rounded-xl border-2 border-slate-900 transition-all">
+                1. Scan
+            </button>
+            <i class="fa-solid fa-chevron-right text-slate-900 text-xs font-black"></i>
+            <button id="stepNav2" onclick="switchPage('weight')" class="bg-white text-slate-900 font-bold hover:bg-slate-50 px-3.5 py-2 rounded-xl transition-all border-2 border-transparent">
+                2. Weight Check
+            </button>
+            <i class="fa-solid fa-chevron-right text-slate-900 text-xs font-black"></i>
+            <button id="stepNav3" onclick="switchPage('payment')" class="bg-white text-slate-900 font-bold hover:bg-slate-50 px-3.5 py-2 rounded-xl transition-all border-2 border-transparent">
+                3. Pay
+            </button>
+            <span class="w-[2px] h-6 bg-slate-400 mx-1"></span>
+            <button id="stepNavAdmin" onclick="switchPage('admin')" class="bg-slate-900 text-brandYellow font-black px-3 py-2 rounded-xl border-2 border-slate-900 hover:bg-slate-800 transition-all flex items-center gap-1.5">
+                <i class="fa-solid fa-user-shield"></i> Admin Portal
+            </button>
+            <button id="stepNavMap" onclick="switchPage('map')" class="bg-brandBlue text-white font-black px-3 py-2 rounded-xl border-2 border-slate-900 hover:bg-blue-700 transition-all flex items-center gap-1.5 shadow-[2px_2px_0px_#0F172A]">
+                <i class="fa-solid fa-map-location-dot"></i> Store Map
+            </button>
+        </div>
+    </header>
+
+    <!-- PAGE 1: CART & SCANNER -->
+    <div id="pageCart" class="page-view flex-1">
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT PANEL: HARDWARE BARCODE READER & BACKUP CAMERA OPTION -->
+            <section class="lg:col-span-5 flex flex-col gap-5">
+                <div class="pop-card bg-white p-5 sm:p-6">
+                    
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-heading text-lg font-black text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-barcode text-brandRed"></i> Barcode Scanner Interface
+                        </h2>
+                        <button onclick="toggleCameraBackupView()" id="cameraToggleBtn" class="pop-btn bg-slate-900 text-brandYellow text-xs font-black px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <i class="fa-solid fa-camera"></i> Camera Mode
+                        </button>
+                    </div>
+
+                    <!-- HARDWARE READER ACTIVE BOX (PRIMARY) -->
+                    <div id="hardwareReaderBox" class="bg-amber-50 border-3 border-slate-900 rounded-2xl p-6 text-center shadow-[4px_4px_0px_#0F172A]">
+                        <div class="w-16 h-16 bg-brandYellow border-3 border-slate-900 rounded-2xl mx-auto mb-3 flex items-center justify-center text-3xl text-slate-900 shadow-[3px_3px_0px_#0F172A] animate-pulse">
+                            <i class="fa-solid fa-barcode"></i>
+                        </div>
+                        <h3 class="font-heading font-black text-lg text-slate-900 mb-1">Hardware Reader Ready</h3>
+                        <p class="text-xs font-bold text-slate-600 mb-4">Scan any barcode label directly with your barcode reader gun.</p>
+                        
+                        <div class="flex gap-2">
+                            <input type="text" id="manualCodeInput" placeholder="Scan or enter Barcode ID (e.g. 38678169106)" 
+                                   class="w-full px-4 py-3 bg-white text-slate-900 font-mono font-black border-3 border-slate-900 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brandRed">
+                            <button onclick="handleManualScan()" class="pop-btn bg-brandBlue text-white px-5 py-3 rounded-xl font-heading font-black text-xs">
+                                SCAN
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CAMERA SCANNER VIEW (BACKUP SCANNER MODE) -->
+                    <div id="cameraScannerBox" class="hidden relative bg-slate-950 rounded-2xl border-3 border-slate-900 min-h-[300px] flex flex-col items-center justify-center p-1 text-center overflow-hidden">
+                        <div id="laserScannerLine" class="scan-laser-line"></div>
+                        <div id="interactiveReader" class="w-full h-full min-h-[300px]"></div>
+
+                        <div id="scanLogoOverlay" class="absolute inset-0 z-30 bg-slate-900/95 backdrop-blur-md flex flex-col items-center justify-center p-4 transition-all">
+                            <div class="w-16 h-16 rounded-2xl bg-brandYellow border-3 border-slate-900 shadow-[4px_4px_0px_#FFFFFF] flex items-center justify-center text-2xl text-slate-900 mb-3 animate-bounce">
+                                <i class="fa-solid fa-camera"></i>
+                            </div>
+                            <h3 class="font-heading font-black text-white text-base mb-1">Backup Camera Scanner</h3>
+                            <button id="scanLogoBtn" onclick="initCameraScanner()" class="pop-btn bg-brandRed text-white font-heading font-black px-5 py-2.5 rounded-2xl text-xs flex items-center gap-2">
+                                START CAMERA SCAN
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Last Scanned Product Banner -->
+                    <div id="lastScannedBox" class="mt-4 bg-emerald-100 border-3 border-slate-900 rounded-2xl p-4 flex items-center justify-between hidden shadow-[3px_3px_0px_#0F172A]">
+                        <div class="flex items-center gap-3">
+                            <span id="lastScanEmoji" class="text-3xl">📱</span>
+                            <div>
+                                <div id="lastScanName" class="font-heading font-black text-sm text-slate-900">Mobile Phone</div>
+                                <div class="text-xs font-bold text-slate-700 font-mono flex gap-3 mt-0.5">
+                                    <span>Wt: <strong id="lastScanWeight" class="text-brandBlue">200g</strong></span>
+                                    <span>Price: <strong id="lastScanPrice" class="text-emerald-700">₹90000.00</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="lastScanBadge" class="bg-emerald-500 text-white font-black text-xs px-3 py-1 rounded-xl border-2 border-slate-900">ADDED</span>
+                    </div>
+                </div>
+
+                <!-- DUMMY CATALOG & QUICK TEST CODES PANEL -->
+                <div class="pop-card bg-white p-5">
+                    <button onclick="toggleDatabasePanel()" class="w-full flex justify-between items-center font-heading font-black text-slate-900 text-sm">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-database text-brandBlue"></i> Complete Catalog (137 Loaded Products)
+                        </span>
+                        <span id="dbChevron" class="bg-amber-100 border-2 border-slate-900 rounded-lg p-1 text-xs">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
+                    </button>
+
+                    <div id="databasePanelContent" class="mt-4 hidden space-y-2 max-h-72 overflow-y-auto pr-1">
+                        <p class="text-[11px] font-bold text-slate-600 mb-2">
+                            Click any item below to test instant barcode scan:
+                        </p>
+                        <div id="dummyItemsGrid" class="grid grid-cols-1 gap-2"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: CART INVENTORY -->
+            <section class="lg:col-span-7 flex flex-col">
+                <div class="pop-card bg-white p-5 sm:p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4 pb-3 border-b-3 border-slate-900">
+                            <h2 class="font-heading text-lg font-black text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-basket-shopping text-brandBlue"></i> Cart Inventory
+                            </h2>
+                            <span id="itemCountBadge" class="bg-brandYellow border-3 border-slate-900 text-slate-900 text-xs font-black px-3 py-1 rounded-xl shadow-[2px_2px_0px_#0F172A]">
+                                0 ITEMS
+                            </span>
+                        </div>
+
+                        <!-- Products Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-900 border-3 border-slate-900 text-xs font-black uppercase tracking-wider">
+                                        <th class="p-3">PRODUCT</th>
+                                        <th class="p-3 text-center">INFO</th>
+                                        <th class="p-3 text-center">DELETE</th>
+                                        <th class="p-3 text-right">WEIGHT</th>
+                                        <th class="p-3 text-right">PRICE</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cartTableBody" class="divide-y-2 divide-slate-200">
+                                    <tr id="emptyCartRow">
+                                        <td colspan="5" class="text-center py-16 text-slate-500 font-bold text-sm">
+                                            <div class="w-16 h-16 rounded-2xl bg-amber-100 border-3 border-slate-900 mx-auto mb-3 flex items-center justify-center text-2xl text-slate-900 shadow-[3px_3px_0px_#0F172A]">
+                                                <i class="fa-solid fa-cart-arrow-down"></i>
+                                            </div>
+                                            Your shopping cart is empty. Scan items with your barcode reader.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Summary Banner -->
+                    <div class="mt-6 pt-4 border-t-3 border-slate-900">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-amber-50 p-4 border-3 border-slate-900 rounded-2xl shadow-[3px_3px_0px_#0F172A]">
+                            <div class="font-heading font-black text-sm text-slate-900">
+                                CART SUMMARY
+                            </div>
+                            
+                            <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full sm:w-auto">
+                                <div class="bg-white border-3 border-slate-900 rounded-xl p-2.5 px-4 text-center flex-1 sm:flex-none">
+                                    <div class="text-[10px] font-black text-slate-600 uppercase">TOTAL WEIGHT</div>
+                                    <div id="totalWeightDisplay" class="font-mono font-black text-base text-brandBlue">0 g</div>
+                                </div>
+
+                                <div class="bg-brandYellow border-3 border-slate-900 rounded-xl p-2.5 px-5 text-center flex-1 sm:flex-none shadow-[2px_2px_0px_#0F172A]">
+                                    <div class="text-[10px] font-black text-slate-900 uppercase">PAYABLE TOTAL</div>
+                                    <div id="totalPriceDisplay" class="font-heading font-black text-xl text-brandRed">₹0.00</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Navigation Buttons -->
+                        <div class="mt-4 flex gap-3">
+                            <button onclick="openClearModal()" class="pop-btn bg-slate-200 hover:bg-slate-300 text-slate-900 font-heading font-black py-3.5 px-5 rounded-2xl text-xs flex items-center gap-2">
+                                <i class="fa-solid fa-trash-can"></i> Clear Cart
+                            </button>
+                            <button onclick="goToWeightCheck()" class="pop-btn flex-1 bg-brandBlue hover:bg-blue-700 text-white font-heading font-black text-base py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2">
+                                PROCEED TO WEIGHT CHECK <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- PAGE 2: LOAD CELL WEIGHT VERIFICATION -->
+    <div id="pageWeight" class="page-view hidden flex-1 max-w-4xl mx-auto w-full">
+        <div class="pop-card bg-white p-6 sm:p-8 flex flex-col justify-between min-h-[500px]">
+            <div>
+                <div class="flex justify-between items-center border-b-3 border-slate-900 pb-4 mb-6">
+                    <h2 class="font-heading text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-3">
+                        <i class="fa-solid fa-scale-balanced text-brandBlue"></i> STEP 2: LOAD CELL WEIGHT CHECK
+                    </h2>
+                    <span class="bg-brandYellow border-3 border-slate-900 text-slate-900 text-xs font-black px-3 py-1 rounded-xl shadow-[2px_2px_0px_#0F172A]">HX711 SENSOR</span>
+                </div>
+
+                <p class="text-xs sm:text-sm font-bold text-slate-700 mb-6">
+                    The Smart Cart validates physical scale weight against scanned catalog item weights to ensure zero discrepancy.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-amber-50 border-3 border-slate-900 rounded-2xl p-5 text-center shadow-[3px_3px_0px_#0F172A]">
+                        <div class="text-xs font-black text-slate-700 uppercase tracking-wider mb-2">Scanned Items Weight</div>
+                        <div id="checkExpectedWeight" class="font-mono font-black text-3xl text-brandBlue">0 g</div>
+                        <p class="text-xs font-bold text-slate-500 mt-2">Database sum total</p>
+                    </div>
+
+                    <div id="sensorBoxContainer" class="bg-amber-50 border-3 border-slate-900 rounded-2xl p-5 text-center shadow-[3px_3px_0px_#0F172A]">
+                        <div class="text-xs font-black text-slate-700 uppercase tracking-wider mb-2">Measured Scale Weight</div>
+                        <div id="checkMeasuredWeight" class="font-mono font-black text-3xl text-slate-900">0 g</div>
+                        <div id="sensorMatchBadge" class="inline-block mt-3 bg-emerald-500 text-white border-2 border-slate-900 text-xs font-black px-3.5 py-1 rounded-xl shadow-[2px_2px_0px_#0F172A]">
+                            VERIFYING...
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 border-3 border-slate-900 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3 mb-6 shadow-[3px_3px_0px_#0F172A]">
+                    <div>
+                        <h4 class="font-heading font-black text-sm text-slate-900">Discrepancy Simulation Switch</h4>
+                        <p class="text-xs font-bold text-slate-600">Toggle this to test weight mismatch error handling</p>
+                    </div>
+                    <button id="toggleWeightMismatchBtn" onclick="toggleWeightMismatch()" class="pop-btn bg-white text-slate-900 border-3 border-slate-900 px-4 py-2 rounded-xl text-xs font-black">
+                        Status: Perfect Match
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-4 border-t-3 border-slate-900 gap-4">
+                <button onclick="switchPage('cart')" class="pop-btn bg-slate-200 hover:bg-slate-300 text-slate-900 font-heading font-black px-5 py-3 rounded-2xl text-xs">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to Scan
+                </button>
+                <button onclick="proceedToPaymentPage()" class="pop-btn bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black text-base px-7 py-3.5 rounded-2xl flex items-center gap-2">
+                    PROCEED TO PAYMENT <i class="fa-solid fa-credit-card"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 3: PAYMENT SCREEN -->
+    <div id="pagePayment" class="page-view hidden flex-1 max-w-lg mx-auto w-full">
+        <div class="pop-card bg-white p-6 sm:p-8 text-center">
+            <h2 class="font-heading text-2xl font-black text-slate-900 mb-1 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-qrcode text-brandRed"></i> STEP 3: SCAN & PAY
+            </h2>
+            <p class="text-xs font-bold text-slate-600 mb-5">Scan dynamic UPI QR code with any payment app</p>
+
+            <div class="bg-brandYellow border-3 border-slate-900 rounded-2xl p-4 mb-5 flex justify-between items-center px-6 shadow-[3px_3px_0px_#0F172A]">
+                <span class="font-black text-slate-900 text-xs uppercase tracking-wider">Total Payable Amount:</span>
+                <span id="paymentPageAmount" class="font-heading font-black text-3xl text-brandRed">₹0.00</span>
+            </div>
+
+            <div class="bg-amber-50 border-3 border-slate-900 rounded-2xl p-5 mb-5 flex flex-col items-center justify-center shadow-[4px_4px_0px_#0F172A]">
+                <div class="bg-white p-3 rounded-2xl border-3 border-slate-900 max-w-[220px] shadow-[4px_4px_0px_#0F172A]">
+                    <div id="dynamicUpiQrCode" class="w-full aspect-square flex items-center justify-center bg-white"></div>
+                </div>
+                <div class="mt-3 font-heading font-black text-slate-900 text-base">Soham Sawant</div>
+                <div class="text-xs font-mono font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border-2 border-slate-900 mt-1.5 shadow-[2px_2px_0px_#0F172A]">
+                    UPI ID: <span class="text-brandRed">9819989801@fam</span>
+                </div>
+            </div>
+
+            <button onclick="confirmPaymentSuccess()" class="pop-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black text-base py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 mb-3">
+                <i class="fa-solid fa-circle-check"></i> CONFIRM PAYMENT COMPLETED
+            </button>
+
+            <button onclick="switchPage('weight')" class="text-xs font-bold text-slate-700 hover:text-slate-900 underline">
+                ← Back to Weight Check
+            </button>
+        </div>
+    </div>
+
+    <!-- PAGE 4: DIGITAL RECEIPT SCREEN -->
+    <div id="pageReceipt" class="page-view hidden flex-1 max-w-md mx-auto w-full">
+        <div class="pop-card bg-white p-6 shadow-[8px_8px_0px_#0F172A]">
+            <div class="text-center mb-5">
+                <div class="inline-block bg-emerald-100 text-emerald-700 p-3.5 rounded-2xl border-3 border-slate-900 text-3xl mb-2 shadow-[3px_3px_0px_#0F172A]">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h3 class="font-heading text-2xl font-black text-slate-900">PAYMENT SUCCESSFUL!</h3>
+                <p class="text-xs font-bold text-slate-600 mt-0.5">Thank you for shopping with Smart Cart OS!</p>
+            </div>
+
+            <div id="printableReceipt" class="bg-amber-50 border-3 border-slate-900 p-4 rounded-2xl mb-5 font-mono text-xs text-slate-800 shadow-[3px_3px_0px_#0F172A]">
+                <div class="text-center pb-3 mb-3 border-b-2 border-dashed border-slate-900">
+                    <div class="font-heading font-black text-base text-slate-900">SMART SHOPPING CART</div>
+                    <div class="text-xs font-bold text-slate-700 mt-1">Receipt #: <span id="receiptNumber" class="text-slate-900 font-black">SC-88392</span></div>
+                    <div class="text-xs font-bold text-slate-700">Date: <span id="receiptDate" class="text-slate-900">2026-12-02</span></div>
+                    <div class="text-xs font-bold text-slate-700">Payee: <span class="text-slate-900 font-bold">Soham Sawant</span></div>
+                </div>
+
+                <div id="receiptItemsList" class="space-y-1.5 mb-3 font-bold"></div>
+
+                <div class="pt-3 border-t-2 border-dashed border-slate-900 font-black space-y-1">
+                    <div class="flex justify-between text-slate-700 text-xs">
+                        <span>Total Items:</span>
+                        <span id="receiptTotalItems" class="text-slate-900">0</span>
+                    </div>
+                    <div class="flex justify-between text-slate-700 text-xs">
+                        <span>Total Weight:</span>
+                        <span id="receiptTotalWeight" class="text-slate-900">0g</span>
+                    </div>
+                    <div class="flex justify-between text-base text-brandRed font-heading pt-1">
+                        <span>TOTAL PAID:</span>
+                        <span id="receiptTotalPrice">₹0.00</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t-2 border-slate-900 text-center flex flex-col items-center">
+                    <i class="fa-solid fa-qrcode text-5xl text-slate-900 mb-1"></i>
+                    <span class="text-[10px] font-black text-slate-600">SCAN AT EXIT TURNSTILE GATE</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="window.print()" class="pop-btn flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-heading font-black py-3 rounded-2xl text-xs">
+                    <i class="fa-solid fa-print mr-1"></i> Print
+                </button>
+                <button onclick="resetWholeSystem()" class="pop-btn flex-1 bg-brandBlue hover:bg-blue-700 text-white font-heading font-black py-3 rounded-2xl text-xs shadow-[3px_3px_0px_#0F172A]">
+                    New Cart <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 5: ADMIN PORTAL -->
+    <div id="pageAdmin" class="page-view hidden flex-1 w-full max-w-6xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section class="lg:col-span-5">
+                <div class="pop-card bg-white p-5 sm:p-6">
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b-3 border-slate-900">
+                        <h2 class="font-heading text-lg font-black text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-barcode text-brandRed"></i> Add Product Record
+                        </h2>
+                        <span class="bg-brandYellow border-2 border-slate-900 text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-lg">
+                            STORE MANAGER
+                        </span>
+                    </div>
+
+                    <form id="addNewProductForm" onsubmit="handleAddNewProduct(event)" class="space-y-3.5 text-xs font-bold text-slate-800">
+                        <div>
+                            <label class="block text-slate-900 font-black mb-1">Product ID (Barcode)*</label>
+                            <input type="text" id="adminBarcode" required placeholder="Barcode ID e.g. 38678169106" 
+                                   class="w-full px-3.5 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl font-mono focus:outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="col-span-2">
+                                <label class="block text-slate-900 font-black mb-1">Product Name*</label>
+                                <input type="text" id="adminName" required placeholder="e.g. Mobile Phone, Pen, Coke" 
+                                       class="w-full px-3.5 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-slate-900 font-black mb-1">Emoji Icon</label>
+                                <input type="text" id="adminEmoji" maxlength="2" placeholder="📱" 
+                                       class="w-full px-3 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl text-center text-lg focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-slate-900 font-black mb-1">Weight (grams)*</label>
+                                <input type="number" id="adminWeight" required min="1" placeholder="e.g. 200" 
+                                       class="w-full px-3.5 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl font-mono focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-slate-900 font-black mb-1">MRP Price (₹)*</label>
+                                <input type="number" step="0.01" id="adminPrice" required min="0" placeholder="e.g. 90000.00" 
+                                       class="w-full px-3.5 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl font-mono focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-slate-900 font-black mb-1">Expiry Date*</label>
+                                <input type="date" id="adminExpiryDate" required 
+                                       class="w-full px-3.5 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl font-mono focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-slate-900 font-black mb-1">Category</label>
+                                <select id="adminCategory" class="w-full px-3.5 py-2.5 bg-amber-50 border-3 border-slate-900 rounded-xl focus:outline-none">
+                                    <option value="Electronic">Electronic</option>
+                                    <option value="Food">Food</option>
+                                    <option value="Study material">Study material</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="pop-btn w-full bg-brandRed hover:bg-red-600 text-white font-heading font-black py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-[3px_3px_0px_#0F172A]">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> SAVE TO DATABASE
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="lg:col-span-7">
+                <div class="pop-card bg-white p-5 sm:p-6">
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b-3 border-slate-900">
+                        <h2 class="font-heading text-lg font-black text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-boxes-stacked text-brandBlue"></i> Loaded Product Database
+                        </h2>
+                        <span id="adminCatalogCount" class="bg-brandYellow border-3 border-slate-900 text-slate-900 text-xs font-black px-3 py-1 rounded-xl shadow-[2px_2px_0px_#0F172A]">
+                            137 PRODUCTS
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[500px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-900 border-3 border-slate-900 text-xs font-black uppercase tracking-wider sticky top-0 bg-slate-100">
+                                    <th class="p-3">PRODUCT</th>
+                                    <th class="p-3 text-center">EXPIRY</th>
+                                    <th class="p-3 text-right">WEIGHT</th>
+                                    <th class="p-3 text-right">PRICE</th>
+                                    <th class="p-3 text-center">MANAGE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminCatalogTableBody" class="divide-y-2 divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- PAGE 6: STORE MAP & WAYFINDING -->
+    <div id="pageMap" class="page-view hidden flex-1 w-full max-w-6xl mx-auto">
+        <div class="pop-card bg-white p-5 sm:p-6">
+            <div class="flex flex-wrap justify-between items-center mb-4 pb-3 border-b-3 border-slate-900 gap-4">
+                <div>
+                    <h2 class="font-heading text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2.5">
+                        <i class="fa-solid fa-map-location-dot text-brandRed"></i> STORE MAP & PRODUCT WAYFINDING
+                    </h2>
+                    <p class="text-xs font-bold text-slate-600 mt-0.5">Interactive aisle location maps dynamically synchronized with store catalog categories.</p>
+                </div>
+                <span class="bg-emerald-500 text-white border-2 border-slate-900 text-xs font-black px-3 py-1 rounded-xl shadow-[2px_2px_0px_#0F172A] flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> WAYFINDING ACTIVE
+                </span>
+            </div>
+
+            <div class="space-y-3 mb-4">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                    <input type="text" id="mapSearchInput" oninput="handleMapSearch(this.value)" 
+                           placeholder="Search store map (e.g. Mobile Phone, Coke, Pepsi, Pen, Calculator)..." 
+                           class="w-full pl-10 pr-4 py-2.5 bg-white text-slate-900 font-bold border-3 border-slate-900 rounded-xl text-xs focus:outline-none shadow-[2px_2px_0px_#0F172A]">
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="highlightMapCategory('all')" id="catBtn-all" class="map-cat-btn pop-btn bg-slate-900 text-brandYellow font-heading font-black px-3 py-1.5 rounded-xl text-xs">All</button>
+                    <button onclick="highlightMapCategory('Electronic')" id="catBtn-Electronic" class="map-cat-btn pop-btn bg-white text-slate-900 font-heading font-bold hover:bg-amber-50 px-3 py-1.5 rounded-xl text-xs">Electronic</button>
+                    <button onclick="highlightMapCategory('Food')" id="catBtn-Food" class="map-cat-btn pop-btn bg-white text-slate-900 font-heading font-bold hover:bg-amber-50 px-3 py-1.5 rounded-xl text-xs">Food & Drinks</button>
+                    <button onclick="highlightMapCategory('Study material')" id="catBtn-Study material" class="map-cat-btn pop-btn bg-white text-slate-900 font-heading font-bold hover:bg-amber-50 px-3 py-1.5 rounded-xl text-xs">Study Material</button>
+                </div>
+            </div>
+
+            <div id="productLocationCard" class="bg-amber-50 border-3 border-slate-900 rounded-xl p-3 mb-4 shadow-[3px_3px_0px_#0F172A]">
+                <div class="font-heading font-black text-sm text-slate-900 flex items-center justify-between">
+                    <span id="mapSelectedProductName" class="flex items-center gap-2">
+                        <i class="fa-solid fa-location-crosshairs text-brandRed"></i> Mobile Phone Section
+                    </span>
+                    <span id="mapSelectedAisleBadge" class="bg-brandBlue text-white font-mono text-[10px] px-2.5 py-0.5 rounded-lg border border-slate-900">
+                        Row 1 (Aisle A)
+                    </span>
+                </div>
+                <div id="mapSelectedProductPath" class="text-xs font-bold text-slate-600 mt-1">
+                    Store Entrance › Main Electronics Hub › Row 1 (Aisle A)
+                </div>
+            </div>
+
+            <!-- ARCHITECTURAL MAP GRID VIEW -->
+            <div class="relative bg-slate-950 border-3 border-slate-900 rounded-2xl p-4 shadow-[6px_6px_0px_#0F172A] overflow-hidden min-h-[420px]">
+                <div class="absolute inset-0 opacity-15 bg-[linear-gradient(to_right,#64748b_1px,transparent_1px),linear-gradient(to_bottom,#64748b_1px,transparent_1px)] bg-[size:28px_28px]"></div>
+
+                <svg id="wayfindingSvg" class="absolute inset-0 w-full h-full z-20 pointer-events-none">
+                    <path id="wayfindingPath" d="M 80 370 L 220 370 L 220 140 L 320 140" 
+                          fill="none" stroke="#EF4444" stroke-width="4" stroke-dasharray="8 6" 
+                          class="animate-[pulse_1.5s_infinite]" />
+                    <circle cx="80" cy="370" r="10" fill="#FBBF24" stroke="#0F172A" stroke-width="3" />
+                    <circle cx="80" cy="370" r="4" fill="#0F172A" />
+                </svg>
+
+                <div class="relative z-10 grid grid-cols-12 gap-3 h-full min-h-[350px]">
+                    <!-- LEFT RACK: ELECTRONICS -->
+                    <div class="col-span-4 flex flex-col justify-between gap-3">
+                        <div id="rack-electronics" onclick="selectMapItem('Mobile Phone', 'Electronic › Row 1 (Aisle A)', 'rack-electronics')" 
+                             class="store-rack cursor-pointer bg-brandBlue ring-4 ring-brandYellow border-2 border-slate-900 rounded-xl p-3 text-white shadow-lg transition-all">
+                            <span class="text-xs font-black block">Row 1: Electronics Hub</span>
+                            <span class="text-[10px] text-amber-200 font-bold">Mobile Phone (IDs: 38678169106...)</span>
+                        </div>
+                        <div id="rack-entrances" class="bg-slate-900 border-2 border-slate-700 rounded-xl p-2.5 text-center text-slate-300">
+                            <span class="text-xs font-black block text-amber-400">Cart Entrance Gate</span>
+                        </div>
+                    </div>
+
+                    <!-- CENTER RACKS: FOOD & BEVERAGES -->
+                    <div class="col-span-4 flex flex-col justify-between gap-3">
+                        <div id="rack-food" onclick="selectMapItem('Coke & Pepsi', 'Food › Row 2 (Aisle B)', 'rack-food')" 
+                             class="store-rack cursor-pointer bg-red-600 border-2 border-slate-900 rounded-xl p-3 text-white transition-all">
+                            <span class="text-xs font-black block">Row 2: Beverages & Food</span>
+                            <span class="text-[10px] text-red-100 font-bold">Coke, Pepsi (200gm bottles)</span>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT RACKS: STUDY MATERIAL & CHECKOUT -->
+                    <div class="col-span-4 flex flex-col justify-between gap-3">
+                        <div id="rack-study" onclick="selectMapItem('Pen & Calculator', 'Study material › Row 3 (Aisle C)', 'rack-study')" 
+                             class="store-rack cursor-pointer bg-emerald-600 border-2 border-slate-900 rounded-xl p-3 text-white transition-all">
+                            <span class="text-xs font-black block">Row 3: Study Material</span>
+                            <span class="text-[10px] text-emerald-100 font-bold">Pens (5g), Calculators (90g)</span>
+                        </div>
+
+                        <div class="bg-slate-900/80 border-2 border-emerald-500 rounded-xl p-2 text-center text-emerald-300 font-black text-xs">
+                            Exit Turnstile Gates
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLASH WARNING POPUP: EXPIRED PRODUCT -->
+    <div id="expiredWarningModal" class="fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="pop-card bg-white p-6 max-w-md w-full text-center shadow-[10px_10px_0px_#0F172A] border-4 border-brandRed">
+            <div class="w-16 h-16 bg-red-100 text-brandRed border-3 border-slate-900 rounded-2xl mx-auto mb-3 flex items-center justify-center text-3xl shadow-[3px_3px_0px_#0F172A] animate-bounce">
+                <i class="fa-solid fa-biohazard"></i>
+            </div>
+            <span class="bg-brandRed text-white font-heading font-black text-xs px-3 py-1 rounded-full border-2 border-slate-900 uppercase tracking-widest">
+                CRITICAL WARNING
+            </span>
+            <h3 class="font-heading font-black text-2xl text-slate-900 mt-2 mb-1">EXPIRED PRODUCT DETECTED</h3>
+            <p class="text-xs font-bold text-slate-600 mb-4">This item has passed its safe expiry date and CANNOT be added to the cart.</p>
+            <div class="bg-red-50 border-3 border-slate-900 rounded-2xl p-4 mb-5 text-left text-xs font-bold space-y-1.5 shadow-[3px_3px_0px_#0F172A]">
+                <div class="flex justify-between border-b border-slate-300 pb-1">
+                    <span class="text-slate-600">Product Name:</span>
+                    <span id="expModalName" class="text-slate-900 font-black">Item</span>
+                </div>
+                <div class="flex justify-between border-b border-slate-300 pb-1">
+                    <span class="text-slate-600">Expiry Date:</span>
+                    <span id="expModalDate" class="text-brandRed font-mono font-black">2026-10-01</span>
+                </div>
+            </div>
+            <button onclick="closeExpiredModal()" class="pop-btn w-full bg-brandRed text-white font-heading font-black py-3.5 rounded-2xl text-sm">
+                REJECT ITEM & CLOSE
+            </button>
+        </div>
+    </div>
+
+    <!-- FLASH WARNING POPUP: NEAR EXPIRY PRODUCT -->
+    <div id="nearExpiryWarningModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="pop-card bg-white p-6 max-w-md w-full text-center shadow-[10px_10px_0px_#0F172A] border-4 border-amber-400">
+            <div class="w-16 h-16 bg-amber-100 text-amber-600 border-3 border-slate-900 rounded-2xl mx-auto mb-3 flex items-center justify-center text-3xl shadow-[3px_3px_0px_#0F172A]">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <span class="bg-brandYellow text-slate-900 font-heading font-black text-xs px-3 py-1 rounded-full border-2 border-slate-900 uppercase tracking-widest">
+                NEAR EXPIRY ALERT (20% DISCOUNT APPLIED)
+            </span>
+            <h3 class="font-heading font-black text-2xl text-slate-900 mt-2 mb-1">NEAR EXPIRY WARNING</h3>
+            <p class="text-xs font-bold text-slate-600 mb-4">This item expires soon. A special discount has been applied.</p>
+            <div class="bg-amber-50 border-3 border-slate-900 rounded-2xl p-4 mb-5 text-left text-xs font-bold space-y-1.5 shadow-[3px_3px_0px_#0F172A]">
+                <div class="flex justify-between border-b border-slate-300 pb-1">
+                    <span class="text-slate-600">Product:</span>
+                    <span id="nearExpModalName" class="text-slate-900 font-black">Item</span>
+                </div>
+                <div class="flex justify-between border-b border-slate-300 pb-1">
+                    <span class="text-slate-600">Expiry Date:</span>
+                    <span id="nearExpModalDate" class="text-amber-700 font-mono font-black">2026-12-05</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-600">Original / Discounted:</span>
+                    <span class="font-mono">
+                        <span id="nearExpModalOrigPrice" class="line-through text-slate-400">₹100.00</span>
+                        <strong id="nearExpModalDiscPrice" class="text-emerald-600 text-sm font-black ml-1">₹80.00</strong>
+                    </span>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeNearExpiryModal(false)" class="pop-btn flex-1 bg-slate-200 text-slate-900 font-heading font-black py-3 rounded-2xl text-xs">Cancel</button>
+                <button onclick="closeNearExpiryModal(true)" class="pop-btn flex-1 bg-emerald-500 text-white font-heading font-black py-3 rounded-2xl text-xs">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT INFO MODAL -->
+    <div id="productInfoModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="pop-card bg-white p-6 max-w-lg w-full shadow-[8px_8px_0px_#0F172A] relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeProductInfoModal()" class="absolute top-4 right-4 pop-btn bg-slate-200 text-slate-900 w-8 h-8 rounded-xl font-black text-xs">✕</button>
+            <div class="flex items-center gap-4 mb-5 pb-4 border-b-3 border-slate-900">
+                <div id="infoModalEmoji" class="text-4xl bg-amber-100 p-3 rounded-2xl border-3 border-slate-900">📱</div>
+                <div>
+                    <h3 id="infoModalName" class="font-heading font-black text-xl text-slate-900">Product Name</h3>
+                    <p id="infoModalCategory" class="text-xs font-bold text-brandBlue uppercase tracking-wider">Category</p>
+                    <div id="infoModalBadge" class="mt-1 inline-block"></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-5 text-xs font-bold">
+                <div class="bg-slate-50 border-2 border-slate-900 p-2.5 rounded-xl">
+                    <span class="text-slate-500 block text-[10px] uppercase">Weight</span>
+                    <span id="infoModalWeight" class="text-slate-900 font-mono text-sm font-black">200g</span>
+                </div>
+                <div class="bg-slate-50 border-2 border-slate-900 p-2.5 rounded-xl">
+                    <span class="text-slate-500 block text-[10px] uppercase">MRP Price</span>
+                    <span id="infoModalPrice" class="text-brandRed font-mono text-sm font-black">₹90000.00</span>
+                </div>
+            </div>
+            <button onclick="closeProductInfoModal()" class="pop-btn w-full bg-brandBlue text-white font-heading font-black py-3 rounded-2xl text-xs">Close</button>
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div id="deleteModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="pop-card bg-white p-6 max-w-sm w-full text-center shadow-[8px_8px_0px_#0F172A]">
+            <h3 class="font-heading font-black text-xl text-slate-900 mb-1">Remove Item?</h3>
+            <p class="text-xs font-bold text-slate-600 mb-4">Are you sure you want to remove this product from your shopping cart?</p>
+            <div class="flex gap-3">
+                <button onclick="closeDeleteModal()" class="pop-btn flex-1 bg-slate-200 text-slate-900 font-heading font-black py-3 rounded-2xl text-xs">Cancel</button>
+                <button id="confirmDeleteBtn" class="pop-btn flex-1 bg-brandRed text-white font-heading font-black py-3 rounded-2xl text-xs">Remove</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLEAR ALL MODAL -->
+    <div id="clearModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="pop-card bg-white p-6 max-w-sm w-full text-center shadow-[8px_8px_0px_#0F172A]">
+            <h3 class="font-heading font-black text-xl text-slate-900 mb-1">Clear Entire Cart?</h3>
+            <div class="flex gap-3 mt-4">
+                <button onclick="closeClearModal()" class="pop-btn flex-1 bg-slate-200 text-slate-900 font-heading font-black py-3 rounded-2xl text-xs">Cancel</button>
+                <button onclick="confirmClearCart()" class="pop-btn flex-1 bg-brandRed text-white font-heading font-black py-3 rounded-2xl text-xs">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT ENGINE & FULL 137 DATASET LOADING -->
+    <script>
+        // RAW PRODUCT RECORDS LOADED DIRECTLY FROM SHOPPING_CART_X_AI_TRAINING_DATA.TXT
+        const rawTrainingData = [
+            { id: "38678169106", name: "Mobile Phone", price: 90000, weight: 200, exp: "01/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169110", name: "Mobile Phone", price: 90000, weight: 200, exp: "02/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169121", name: "Mobile Phone", price: 90000, weight: 200, exp: "03/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169132", name: "Mobile Phone", price: 90000, weight: 200, exp: "04/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169143", name: "Mobile Phone", price: 90000, weight: 200, exp: "05/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169154", name: "Mobile Phone", price: 90000, weight: 200, exp: "06/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169165", name: "Mobile Phone", price: 90000, weight: 200, exp: "07/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169176", name: "Mobile Phone", price: 90000, weight: 200, exp: "08/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169180", name: "Mobile Phone", price: 90000, weight: 200, exp: "09/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169191", name: "Mobile Phone", price: 90000, weight: 200, exp: "10/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169202", name: "Mobile Phone", price: 90000, weight: 200, exp: "11/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169213", name: "Mobile Phone", price: 90000, weight: 200, exp: "12/10/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169224", name: "Coke", price: 10, weight: 200, exp: "13/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169235", name: "Coke", price: 10, weight: 200, exp: "14/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169246", name: "Coke", price: 10, weight: 200, exp: "15/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169250", name: "Coke", price: 10, weight: 200, exp: "16/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169261", name: "Coke", price: 10, weight: 200, exp: "17/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169272", name: "Coke", price: 10, weight: 200, exp: "18/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169283", name: "Coke", price: 10, weight: 200, exp: "19/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169294", name: "Coke", price: 10, weight: 200, exp: "20/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169305", name: "Coke", price: 10, weight: 200, exp: "21/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169316", name: "Coke", price: 10, weight: 200, exp: "22/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169320", name: "Coke", price: 10, weight: 200, exp: "23/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169331", name: "Pepsi", price: 10, weight: 200, exp: "24/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169342", name: "Pepsi", price: 10, weight: 200, exp: "25/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169353", name: "Pepsi", price: 10, weight: 200, exp: "26/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169364", name: "Pepsi", price: 10, weight: 200, exp: "27/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169375", name: "Pepsi", price: 10, weight: 200, exp: "28/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169386", name: "Pepsi", price: 10, weight: 200, exp: "29/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169390", name: "Pepsi", price: 10, weight: 200, exp: "30/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169401", name: "Pepsi", price: 10, weight: 200, exp: "31/10/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169412", name: "Pepsi", price: 10, weight: 200, exp: "01/11/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169423", name: "Pepsi", price: 10, weight: 200, exp: "02/11/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169434", name: "Pepsi", price: 10, weight: 200, exp: "03/11/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169445", name: "Pepsi", price: 10, weight: 200, exp: "04/11/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169456", name: "Pepsi", price: 10, weight: 200, exp: "05/11/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169460", name: "Pepsi", price: 10, weight: 200, exp: "06/11/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169471", name: "Calculator", price: 135, weight: 90, exp: "07/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169482", name: "Calculator", price: 135, weight: 90, exp: "08/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169493", name: "Calculator", price: 135, weight: 90, exp: "09/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169504", name: "Calculator", price: 135, weight: 90, exp: "10/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169515", name: "Calculator", price: 135, weight: 90, exp: "11/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169526", name: "Calculator", price: 135, weight: 90, exp: "12/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169530", name: "Calculator", price: 135, weight: 90, exp: "13/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169541", name: "Calculator", price: 135, weight: 90, exp: "14/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169552", name: "Calculator", price: 135, weight: 90, exp: "15/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169563", name: "Calculator", price: 135, weight: 90, exp: "16/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169574", name: "Calculator", price: 135, weight: 90, exp: "17/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169585", name: "Calculator", price: 135, weight: 90, exp: "18/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169596", name: "Calculator", price: 135, weight: 90, exp: "19/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169600", name: "Calculator", price: 135, weight: 90, exp: "20/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169611", name: "Calculator", price: 135, weight: 90, exp: "21/11/2026", cat: "Study material", emoji: "🧮" },
+            { id: "38678169622", name: "Pen", price: 60, weight: 5, exp: "22/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169633", name: "Pen", price: 60, weight: 5, exp: "23/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169644", name: "Pen", price: 60, weight: 5, exp: "24/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169655", name: "Pen", price: 60, weight: 5, exp: "25/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169666", name: "Pen", price: 60, weight: 5, exp: "26/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169670", name: "Pen", price: 60, weight: 5, exp: "27/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169681", name: "Pen", price: 60, weight: 5, exp: "28/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169692", name: "Pen", price: 60, weight: 5, exp: "29/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169703", name: "Pen", price: 60, weight: 5, exp: "30/11/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169714", name: "Pen", price: 60, weight: 5, exp: "01/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169725", name: "Pen", price: 60, weight: 5, exp: "02/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169736", name: "Pen", price: 60, weight: 5, exp: "03/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169740", name: "Pen", price: 60, weight: 5, exp: "04/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169751", name: "Pen", price: 60, weight: 5, exp: "05/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169762", name: "Pen", price: 60, weight: 5, exp: "06/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169773", name: "Pen", price: 60, weight: 5, exp: "07/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169784", name: "Pen", price: 60, weight: 5, exp: "08/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169795", name: "Pen", price: 60, weight: 5, exp: "09/12/2026", cat: "Study material", emoji: "✏️" },
+            { id: "38678169806", name: "Mobile Phone", price: 90000, weight: 200, exp: "10/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169810", name: "Mobile Phone", price: 90000, weight: 200, exp: "11/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169821", name: "Mobile Phone", price: 90000, weight: 200, exp: "12/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169832", name: "Mobile Phone", price: 90000, weight: 200, exp: "13/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169843", name: "Mobile Phone", price: 90000, weight: 200, exp: "14/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169854", name: "Mobile Phone", price: 90000, weight: 200, exp: "15/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169865", name: "Mobile Phone", price: 90000, weight: 200, exp: "16/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169876", name: "Mobile Phone", price: 90000, weight: 200, exp: "17/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169880", name: "Mobile Phone", price: 90000, weight: 200, exp: "18/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169891", name: "Mobile Phone", price: 90000, weight: 200, exp: "19/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169902", name: "Mobile Phone", price: 90000, weight: 200, exp: "20/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169913", name: "Mobile Phone", price: 90000, weight: 200, exp: "21/12/2026", cat: "Electronic", emoji: "📱" },
+            { id: "38678169924", name: "Coke", price: 10, weight: 200, exp: "22/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169935", name: "Coke", price: 10, weight: 200, exp: "23/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169946", name: "Coke", price: 10, weight: 200, exp: "24/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169950", name: "Coke", price: 10, weight: 200, exp: "25/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169961", name: "Coke", price: 10, weight: 200, exp: "26/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169972", name: "Coke", price: 10, weight: 200, exp: "27/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169983", name: "Coke", price: 10, weight: 200, exp: "28/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678169994", name: "Coke", price: 10, weight: 200, exp: "29/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678170005", name: "Coke", price: 10, weight: 200, exp: "30/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678170016", name: "Coke", price: 10, weight: 200, exp: "31/12/2026", cat: "Food", emoji: "🥤" },
+            { id: "38678170020", name: "Coke", price: 10, weight: 200, exp: "01/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170031", name: "Pepsi", price: 10, weight: 200, exp: "02/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170042", name: "Pepsi", price: 10, weight: 200, exp: "03/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170053", name: "Pepsi", price: 10, weight: 200, exp: "04/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170064", name: "Pepsi", price: 10, weight: 200, exp: "05/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170075", name: "Pepsi", price: 10, weight: 200, exp: "06/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170086", name: "Pepsi", price: 10, weight: 200, exp: "07/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170090", name: "Pepsi", price: 10, weight: 200, exp: "08/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170101", name: "Pepsi", price: 10, weight: 200, exp: "09/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170112", name: "Pepsi", price: 10, weight: 200, exp: "10/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170123", name: "Pepsi", price: 10, weight: 200, exp: "11/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170134", name: "Pepsi", price: 10, weight: 200, exp: "12/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170145", name: "Pepsi", price: 10, weight: 200, exp: "13/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170156", name: "Pepsi", price: 10, weight: 200, exp: "14/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170160", name: "Pepsi", price: 10, weight: 200, exp: "15/01/2027", cat: "Food", emoji: "🥤" },
+            { id: "38678170171", name: "Calculator", price: 135, weight: 90, exp: "16/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170182", name: "Calculator", price: 135, weight: 90, exp: "17/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170193", name: "Calculator", price: 135, weight: 90, exp: "18/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170204", name: "Calculator", price: 135, weight: 90, exp: "19/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170215", name: "Calculator", price: 135, weight: 90, exp: "20/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170226", name: "Calculator", price: 135, weight: 90, exp: "21/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170230", name: "Calculator", price: 135, weight: 90, exp: "22/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170241", name: "Calculator", price: 135, weight: 90, exp: "23/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170252", name: "Calculator", price: 135, weight: 90, exp: "24/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170263", name: "Calculator", price: 135, weight: 90, exp: "25/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170274", name: "Calculator", price: 135, weight: 90, exp: "26/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170285", name: "Calculator", price: 135, weight: 90, exp: "27/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170296", name: "Calculator", price: 135, weight: 90, exp: "28/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170300", name: "Calculator", price: 135, weight: 90, exp: "29/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170311", name: "Calculator", price: 135, weight: 90, exp: "30/01/2027", cat: "Study material", emoji: "🧮" },
+            { id: "38678170322", name: "Pen", price: 60, weight: 5, exp: "31/01/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170333", name: "Pen", price: 60, weight: 5, exp: "01/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170344", name: "Pen", price: 60, weight: 5, exp: "02/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170355", name: "Pen", price: 60, weight: 5, exp: "03/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170366", name: "Pen", price: 60, weight: 5, exp: "04/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170370", name: "Pen", price: 60, weight: 5, exp: "05/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170381", name: "Pen", price: 60, weight: 5, exp: "06/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170392", name: "Pen", price: 60, weight: 5, exp: "07/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170403", name: "Pen", price: 60, weight: 5, exp: "08/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170414", name: "Pen", price: 60, weight: 5, exp: "09/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170425", name: "Pen", price: 60, weight: 5, exp: "10/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170436", name: "Pen", price: 60, weight: 5, exp: "11/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170440", name: "Pen", price: 60, weight: 5, exp: "12/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170451", name: "Pen", price: 60, weight: 5, exp: "13/02/2027", cat: "Study material", emoji: "✏️" },
+            { id: "38678170462", name: "Pen", price: 60, weight: 5, exp: "14/02/2027", cat: "Study material", emoji: "✏️" }
+        ];
+
+        // CONVERT DATE HELPER FROM DD/MM/YYYY TO YYYY-MM-DD
+        function convertDateFormat(dateStr) {
+            if (!dateStr || !dateStr.includes('/')) return dateStr;
+            const parts = dateStr.split('/');
+            return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        }
+
+        // GENERATE FINAL PRODUCT DATABASE OBJECT
+        const productDatabase = {};
+        rawTrainingData.forEach(item => {
+            const formattedDate = convertDateFormat(item.exp);
+            productDatabase[item.id] = {
+                id: item.id,
+                name: item.name,
+                weight: item.weight,
+                price: item.price,
+                emoji: item.emoji,
+                expiryDate: formattedDate,
+                expiryStatus: "FRESH",
+                category: item.cat
+            };
+        });
+
+        let cart = [];
+        let simulateMismatch = false;
+        let html5QrCodeScanner = null;
+        let isScannerBusy = false;
+        let isScannerRunning = false;
+        let isScanCooldown = false;
+        let barcodeBuffer = "";
+        let barcodeTimer = null;
+        let itemToDeleteId = null;
+        let pendingNearExpiryProduct = null;
+
+        // GLOBAL HARDWARE BARCODE SCANNER KEYBOARD LISTENER (HID MODE)
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' && e.target.id !== 'manualCodeInput') return;
+            
+            if (e.key === 'Enter') {
+                if (barcodeBuffer.trim().length > 0) {
+                    scanProduct(barcodeBuffer.trim());
+                    barcodeBuffer = "";
+                }
+            } else if (e.key.length === 1) {
+                barcodeBuffer += e.key;
+                clearTimeout(barcodeTimer);
+                barcodeTimer = setTimeout(() => { barcodeBuffer = ""; }, 250);
+            }
+        });
+
+        function toggleCameraBackupView() {
+            const hwBox = document.getElementById('hardwareReaderBox');
+            const camBox = document.getElementById('cameraScannerBox');
+            const btn = document.getElementById('cameraToggleBtn');
+
+            if (camBox.classList.contains('hidden')) {
+                camBox.classList.remove('hidden');
+                hwBox.classList.add('hidden');
+                btn.innerHTML = `<i class="fa-solid fa-barcode"></i> Hardware Mode`;
+            } else {
+                camBox.classList.add('hidden');
+                hwBox.classList.remove('hidden');
+                btn.innerHTML = `<i class="fa-solid fa-camera"></i> Camera Mode`;
+                stopCameraScanner();
+            }
+        }
+
+        async function initCameraScanner() {
+            if (isScannerBusy || isScannerRunning) return;
+            isScannerBusy = true;
+            const overlay = document.getElementById('scanLogoOverlay');
+
+            if (typeof Html5Qrcode === 'undefined') {
+                isScannerBusy = false;
+                alert("Camera library not loaded. Please use your hardware barcode scanner.");
+                return;
+            }
+
+            if (overlay) overlay.classList.add('hidden');
+
+            try {
+                if (!html5QrCodeScanner) {
+                    html5QrCodeScanner = new Html5Qrcode("interactiveReader");
+                }
+                await html5QrCodeScanner.start(
+                    { facingMode: "environment" },
+                    { fps: 15, qrbox: { width: 250, height: 250 } },
+                    (decodedText) => {
+                        if (isScanCooldown) return;
+                        isScanCooldown = true;
+                        scanProduct(decodedText);
+                        setTimeout(() => { isScanCooldown = false; }, 1500);
+                    },
+                    () => {}
+                );
+                isScannerRunning = true;
+            } catch (err) {
+                console.error(err);
+                if (overlay) overlay.classList.remove('hidden');
+            } finally {
+                isScannerBusy = false;
+            }
+        }
+
+        async function stopCameraScanner() {
+            if (!html5QrCodeScanner || !isScannerRunning) return;
+            try {
+                await html5QrCodeScanner.stop();
+                isScannerRunning = false;
+            } catch (e) {}
+            const overlay = document.getElementById('scanLogoOverlay');
+            if (overlay) overlay.classList.remove('hidden');
+        }
+
+        function scanProduct(code) {
+            let product = productDatabase[code];
+            if (!product) {
+                product = {
+                    id: code,
+                    name: "Scanned Item",
+                    weight: 150,
+                    price: 99.00,
+                    emoji: "📦",
+                    expiryDate: "2027-12-31",
+                    expiryStatus: "FRESH",
+                    category: "General Goods"
+                };
+            }
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            let actualStatus = product.expiryStatus;
+            
+            if (product.expiryDate < todayStr) {
+                actualStatus = 'EXPIRED';
+            } else if (product.expiryDate === todayStr || isNearExpiryDate(product.expiryDate)) {
+                if (actualStatus !== 'EXPIRED') actualStatus = 'NEAR_EXPIRY';
+            }
+
+            if (actualStatus === 'EXPIRED') {
+                playAudioEffect('error');
+                showExpiredModal(product);
+                return;
+            }
+
+            if (actualStatus === 'NEAR_EXPIRY') {
+                playAudioEffect('warning');
+                pendingNearExpiryProduct = product;
+                showNearExpiryModal(product);
+                return;
+            }
+
+            addProductToCart(product);
+        }
+
+        function isNearExpiryDate(dateStr) {
+            const exp = new Date(dateStr);
+            const today = new Date();
+            const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+            return diffDays >= 0 && diffDays <= 7;
+        }
+
+        function addProductToCart(product, isDiscounted = false) {
+            playAudioEffect('scan');
+            const finalPrice = isDiscounted && product.discountPrice ? product.discountPrice : product.price;
+
+            document.getElementById('lastScanEmoji').textContent = product.emoji;
+            document.getElementById('lastScanName').textContent = product.name;
+            document.getElementById('lastScanWeight').textContent = product.weight + 'g';
+            document.getElementById('lastScanPrice').textContent = '₹' + finalPrice.toFixed(2);
+            document.getElementById('lastScannedBox').classList.remove('hidden');
+
+            cart.push({
+                ...product,
+                price: finalPrice,
+                cartItemId: Date.now() + Math.random()
+            });
+
+            updateCartDisplay();
+        }
+
+        function showExpiredModal(product) {
+            document.getElementById('expModalName').textContent = product.name;
+            document.getElementById('expModalDate').textContent = product.expiryDate;
+            document.getElementById('expiredWarningModal').classList.remove('hidden');
+        }
+
+        function closeExpiredModal() {
+            document.getElementById('expiredWarningModal').classList.add('hidden');
+        }
+
+        function showNearExpiryModal(product) {
+            const discPrice = product.discountPrice || (product.price * 0.8);
+            product.discountPrice = discPrice;
+            document.getElementById('nearExpModalName').textContent = product.name;
+            document.getElementById('nearExpModalDate').textContent = product.expiryDate;
+            document.getElementById('nearExpModalOrigPrice').textContent = '₹' + product.price.toFixed(2);
+            document.getElementById('nearExpModalDiscPrice').textContent = '₹' + discPrice.toFixed(2);
+            document.getElementById('nearExpiryWarningModal').classList.remove('hidden');
+        }
+
+        function closeNearExpiryModal(acceptItem) {
+            document.getElementById('nearExpiryWarningModal').classList.add('hidden');
+            if (acceptItem && pendingNearExpiryProduct) {
+                addProductToCart(pendingNearExpiryProduct, true);
+            }
+            pendingNearExpiryProduct = null;
+        }
+
+        function handleManualScan() {
+            const input = document.getElementById('manualCodeInput');
+            if (input && input.value.trim()) {
+                scanProduct(input.value.trim());
+                input.value = '';
+            }
+        }
+
+        // UPDATED: DISPLAYS ONLY THE PRODUCT NAME WITHOUT ID IN CART TABLE
+        function updateCartDisplay() {
+            const tbody = document.getElementById('cartTableBody');
+            if (!tbody) return;
+
+            if (cart.length === 0) {
+                tbody.innerHTML = `
+                    <tr id="emptyCartRow">
+                        <td colspan="5" class="text-center py-16 text-slate-500 font-bold text-sm">
+                            <div class="w-16 h-16 rounded-2xl bg-amber-100 border-3 border-slate-900 mx-auto mb-3 flex items-center justify-center text-2xl text-slate-900 shadow-[3px_3px_0px_#0F172A]">
+                                <i class="fa-solid fa-cart-arrow-down"></i>
+                            </div>
+                            Your shopping cart is empty. Scan items with your barcode reader.
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('totalWeightDisplay').textContent = '0 g';
+                document.getElementById('totalPriceDisplay').textContent = '₹0.00';
+                document.getElementById('itemCountBadge').textContent = '0 ITEMS';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            let totalWeight = 0;
+            let totalPrice = 0;
+
+            cart.forEach((item) => {
+                totalWeight += item.weight;
+                totalPrice += item.price;
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b-2 border-slate-200 font-bold hover:bg-amber-50/50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 flex items-center gap-3">
+                        <span class="text-2xl">${item.emoji}</span>
+                        <div>
+                            <div class="font-heading font-black text-slate-900 text-sm">${item.name}</div>
+                        </div>
+                    </td>
+                    <td class="p-3 text-center">
+                        <button onclick="openProductInfoModal(${item.cartItemId})" class="pop-btn bg-blue-100 text-brandBlue w-8 h-8 rounded-xl font-black text-xs">ℹ️</button>
+                    </td>
+                    <td class="p-3 text-center">
+                        <button onclick="promptDeleteItem(${item.cartItemId})" class="pop-btn bg-red-100 text-brandRed w-8 h-8 rounded-xl font-black text-xs">✕</button>
+                    </td>
+                    <td class="p-3 text-right font-mono text-sm text-slate-800">${item.weight}g</td>
+                    <td class="p-3 text-right font-heading font-black text-sm text-brandRed">₹${item.price.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('totalWeightDisplay').textContent = totalWeight >= 1000 ? (totalWeight / 1000).toFixed(2) + ' kg' : totalWeight + ' g';
+            document.getElementById('totalPriceDisplay').textContent = '₹' + totalPrice.toFixed(2);
+            document.getElementById('itemCountBadge').textContent = cart.length + ' ITEMS';
+        }
+
+        function playAudioEffect(type) {
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                if (type === 'scan') synth.triggerAttackRelease("C6", "16n");
+                else if (type === 'remove') synth.triggerAttackRelease("G3", "8n");
+                else if (type === 'error') synth.triggerAttackRelease("C3", "8n");
+                else if (type === 'warning') synth.triggerAttackRelease("E5", "8n");
+            } catch(e) {}
+        }
+
+        function switchPage(pageKey) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+            if (pageKey === 'cart') document.getElementById('pageCart').classList.remove('hidden');
+            else if (pageKey === 'weight') document.getElementById('pageWeight').classList.remove('hidden');
+            else if (pageKey === 'payment') document.getElementById('pagePayment').classList.remove('hidden');
+            else if (pageKey === 'receipt') document.getElementById('pageReceipt').classList.remove('hidden');
+            else if (pageKey === 'admin') {
+                document.getElementById('pageAdmin').classList.remove('hidden');
+                renderAdminCatalogTable();
+            } else if (pageKey === 'map') {
+                document.getElementById('pageMap').classList.remove('hidden');
+                highlightMapCategory('all');
+            }
+        }
+
+        function goToWeightCheck() {
+            if (cart.length === 0) { alert("Cart is empty!"); return; }
+            const expectedWeight = cart.reduce((sum, i) => sum + i.weight, 0);
+            document.getElementById('checkExpectedWeight').textContent = expectedWeight + ' g';
+            document.getElementById('checkMeasuredWeight').textContent = expectedWeight + ' g';
+            switchPage('weight');
+        }
+
+        function toggleWeightMismatch() {
+            simulateMismatch = !simulateMismatch;
+            goToWeightCheck();
+        }
+
+        function proceedToPaymentPage() {
+            const totalPrice = cart.reduce((sum, i) => sum + i.price, 0);
+            document.getElementById('paymentPageAmount').textContent = '₹' + totalPrice.toFixed(2);
+            generateDynamicUpiQr(totalPrice);
+            switchPage('payment');
+        }
+
+        function generateDynamicUpiQr(amount) {
+            const qrContainer = document.getElementById('dynamicUpiQrCode');
+            qrContainer.innerHTML = '';
+            try {
+                var qr = qrcode(4, 'M');
+                qr.addData(`upi://pay?pa=9819989801@fam&pn=Soham&am=${amount.toFixed(2)}&cu=INR`);
+                qr.make();
+                qrContainer.innerHTML = qr.createSvgTag({ scalable: true });
+            } catch (e) {}
+        }
+
+        function confirmPaymentSuccess() {
+            const receiptItemsList = document.getElementById('receiptItemsList');
+            if (receiptItemsList) {
+                receiptItemsList.innerHTML = '';
+                let totalWeight = 0;
+                let totalPrice = 0;
+
+                cart.forEach(item => {
+                    totalWeight += item.weight;
+                    totalPrice += item.price;
+                    const itemRow = document.createElement('div');
+                    itemRow.className = "flex justify-between text-xs";
+                    itemRow.innerHTML = `
+                        <span>${item.emoji} ${item.name}</span>
+                        <span class="text-brandRed font-black">₹${item.price.toFixed(2)}</span>
+                    `;
+                    receiptItemsList.appendChild(itemRow);
+                });
+
+                document.getElementById('receiptTotalItems').textContent = cart.length;
+                document.getElementById('receiptTotalWeight').textContent = totalWeight + 'g';
+                document.getElementById('receiptTotalPrice').textContent = '₹' + totalPrice.toFixed(2);
+            }
+            switchPage('receipt');
+        }
+
+        function resetWholeSystem() {
+            cart = [];
+            updateCartDisplay();
+            switchPage('cart');
+        }
+
+        function openClearModal() { if(cart.length) document.getElementById('clearModal').classList.remove('hidden'); }
+        function closeClearModal() { document.getElementById('clearModal').classList.add('hidden'); }
+        function confirmClearCart() { cart = []; updateCartDisplay(); closeClearModal(); }
+
+        function promptDeleteItem(id) { itemToDeleteId = id; document.getElementById('deleteModal').classList.remove('hidden'); }
+        function closeDeleteModal() { document.getElementById('deleteModal').classList.add('hidden'); }
+        document.getElementById('confirmDeleteBtn').onclick = () => {
+            cart = cart.filter(i => i.cartItemId !== itemToDeleteId);
+            updateCartDisplay();
+            closeDeleteModal();
+        };
+
+        function openProductInfoModal(id) {
+            const item = cart.find(i => i.cartItemId === id);
+            if(!item) return;
+            document.getElementById('infoModalEmoji').textContent = item.emoji;
+            document.getElementById('infoModalName').textContent = item.name;
+            document.getElementById('infoModalCategory').textContent = item.category || 'General';
+            document.getElementById('infoModalWeight').textContent = item.weight + 'g';
+            document.getElementById('infoModalPrice').textContent = '₹' + item.price.toFixed(2);
+            document.getElementById('productInfoModal').classList.remove('hidden');
+        }
+        function closeProductInfoModal() { document.getElementById('productInfoModal').classList.add('hidden'); }
+
+        function renderDummyDatabaseGrid() {
+            const container = document.getElementById('dummyItemsGrid');
+            if(!container) return;
+            container.innerHTML = '';
+            Object.keys(productDatabase).forEach(key => {
+                const p = productDatabase[key];
+                const card = document.createElement('div');
+                card.className = "bg-amber-50 border-2 border-slate-900 rounded-xl p-2 flex justify-between items-center cursor-pointer hover:bg-amber-100 transition";
+                card.onclick = () => scanProduct(p.id);
+                card.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">${p.emoji}</span>
+                        <div>
+                            <div class="font-heading font-black text-xs text-slate-900">${p.name}</div>
+                            <div class="text-[10px] font-mono text-slate-600">ID #${p.id}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-heading font-black text-xs text-brandRed">₹${p.price.toFixed(2)}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleDatabasePanel() {
+            const panel = document.getElementById('databasePanelContent');
+            panel.classList.toggle('hidden');
+            renderDummyDatabaseGrid();
+        }
+
+        function renderAdminCatalogTable() {
+            const tbody = document.getElementById('adminCatalogTableBody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            Object.keys(productDatabase).forEach(key => {
+                const item = productDatabase[key];
+                const tr = document.createElement('tr');
+                tr.className = "border-b-2 border-slate-200 font-bold hover:bg-amber-50/50";
+                tr.innerHTML = `
+                    <td class="p-3 flex items-center gap-3">
+                        <span class="text-xl">${item.emoji}</span>
+                        <div>
+                            <div class="font-heading font-black text-slate-900 text-sm">${item.name}</div>
+                            <div class="text-[11px] font-mono text-slate-600">ID: #${item.id}</div>
+                        </div>
+                    </td>
+                    <td class="p-3 text-center text-xs font-mono">${item.expiryDate || 'N/A'}</td>
+                    <td class="p-3 text-right font-mono text-sm">${item.weight}g</td>
+                    <td class="p-3 text-right font-heading font-black text-sm text-brandRed">₹${item.price.toFixed(2)}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="deleteCatalogProduct('${item.id}')" class="pop-btn bg-red-100 text-brandRed w-8 h-8 rounded-xl font-black text-xs">✕</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function deleteCatalogProduct(id) {
+            delete productDatabase[id];
+            renderAdminCatalogTable();
+        }
+
+        function handleAddNewProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('adminBarcode').value.trim();
+            const name = document.getElementById('adminName').value.trim();
+            const emoji = document.getElementById('adminEmoji').value.trim() || "📦";
+            const weight = parseInt(document.getElementById('adminWeight').value);
+            const price = parseFloat(document.getElementById('adminPrice').value);
+            const expiryDate = document.getElementById('adminExpiryDate').value;
+            const category = document.getElementById('adminCategory').value;
+
+            productDatabase[id] = { id, name, weight, price, emoji, expiryDate, category, expiryStatus: 'FRESH' };
+            alert(`Added product #${id} to store catalog!`);
+            document.getElementById('addNewProductForm').reset();
+            renderAdminCatalogTable();
+        }
+
+        // STORE MAP NAVIGATION & SELECTION HANDLERS
+        function selectMapItem(name, pathText, rackId) {
+            playAudioEffect('scan');
+            document.getElementById('mapSelectedProductName').innerHTML = `<i class="fa-solid fa-location-crosshairs text-brandRed"></i> ${name}`;
+            document.getElementById('mapSelectedProductPath').textContent = pathText;
+
+            document.querySelectorAll('.store-rack').forEach(r => {
+                r.classList.remove('ring-4', 'ring-brandYellow', 'scale-105', 'shadow-lg');
+            });
+
+            const target = document.getElementById(rackId);
+            if (target) {
+                target.classList.add('ring-4', 'ring-brandYellow', 'scale-105', 'shadow-lg');
+            }
+        }
+
+        function highlightMapCategory(catKey) {
+            playAudioEffect('scan');
+            if (catKey === 'Electronic') {
+                selectMapItem('Mobile Phone Section', 'Electronic › Row 1 (Aisle A)', 'rack-electronics');
+            } else if (catKey === 'Food') {
+                selectMapItem('Coke & Pepsi Section', 'Food › Row 2 (Aisle B)', 'rack-food');
+            } else if (catKey === 'Study material') {
+                selectMapItem('Pen & Calculator Section', 'Study material › Row 3 (Aisle C)', 'rack-study');
+            } else {
+                selectMapItem('Store General Overview', 'Main Central Navigation Hub', 'rack-electronics');
+            }
+        }
+
+        function handleMapSearch(query) {
+            const q = query.toLowerCase().trim();
+            if (!q) return;
+            if (q.includes('phone') || q.includes('mobile') || q.includes('electronic')) {
+                highlightMapCategory('Electronic');
+            } else if (q.includes('coke') || q.includes('pepsi') || q.includes('food') || q.includes('drink')) {
+                highlightMapCategory('Food');
+            } else if (q.includes('pen') || q.includes('calc') || q.includes('study')) {
+                highlightMapCategory('Study material');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderDummyDatabaseGrid();
+        });
+    </script>
+</body>
+</html>
